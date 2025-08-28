@@ -1,0 +1,1 @@
+# Assignment 1: CNN Real-Time Classification\n### Steps\n1. Train model: `python model_training.py`\n2. Run prediction: `python predict.py`\n
