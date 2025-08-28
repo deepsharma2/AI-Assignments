@@ -1,23 +1,18 @@
-import cv2
-import numpy as np
 from tensorflow.keras.models import load_model
+from tensorflow.keras.preprocessing.sequence import pad_sequences
+from tensorflow.keras.datasets import imdb
 
-model = load_model("mnist_cnn.h5")
+max_words = 10000
+max_len = 200
+word_index = imdb.get_word_index()
+model = load_model("sentiment_lstm.h5")
 
-cap = cv2.VideoCapture(0)
-while True:
-    ret, frame = cap.read()
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    roi = cv2.resize(gray, (28,28))
-    roi = roi.reshape(1,28,28,1) / 255.0
-    pred = model.predict(roi, verbose=0)
-    label = np.argmax(pred)
+def predict_sentiment(text):
+    words = text.lower().split()
+    seq = [word_index.get(w, 0) for w in words]
+    seq = pad_sequences([seq], maxlen=max_len)
+    pred = model.predict(seq, verbose=0)
+    return "Positive" if pred[0][0] > 0.5 else "Negative"
 
-    cv2.putText(frame, f"Prediction: {label}", (50,50), cv2.FONT_HERSHEY_SIMPLEX,
-                1, (0,255,0), 2)
-    cv2.imshow("Webcam Prediction", frame)
-    if cv2.waitKey(1) & 0xFF == ord("q"):
-        break
-
-cap.release()
-cv2.destroyAllWindows()
+print(predict_sentiment("This movie was excellent and full of surprises"))
+print(predict_sentiment("The film was boring and disappointing"))

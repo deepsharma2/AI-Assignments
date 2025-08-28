@@ -1,28 +1,23 @@
-import matplotlib.pyplot as plt
-from tensorflow.keras.datasets import mnist
+from tensorflow.keras.datasets import imdb
 from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense
-from tensorflow.keras.utils import to_categorical
+from tensorflow.keras.layers import Embedding, LSTM, Dense
+from tensorflow.keras.preprocessing.sequence import pad_sequences
 
-(x_train, y_train), (x_test, y_test) = mnist.load_data()
+max_words = 10000
+max_len = 200
 
-x_train = x_train.reshape(-1, 28, 28, 1).astype("float32") / 255.0
-x_test = x_test.reshape(-1, 28, 28, 1).astype("float32") / 255.0
-y_train = to_categorical(y_train, 10)
-y_test = to_categorical(y_test, 10)
+(x_train, y_train), (x_test, y_test) = imdb.load_data(num_words=max_words)
+x_train = pad_sequences(x_train, maxlen=max_len)
+x_test = pad_sequences(x_test, maxlen=max_len)
 
 model = Sequential([
-    Conv2D(32, (3,3), activation='relu', input_shape=(28,28,1)),
-    MaxPooling2D((2,2)),
-    Conv2D(64, (3,3), activation='relu'),
-    MaxPooling2D((2,2)),
-    Flatten(),
-    Dense(128, activation='relu'),
-    Dense(10, activation='softmax')
+    Embedding(max_words, 128, input_length=max_len),
+    LSTM(128, dropout=0.2, recurrent_dropout=0.2),
+    Dense(1, activation="sigmoid")
 ])
 
-model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
-history = model.fit(x_train, y_train, epochs=3, validation_data=(x_test, y_test))
+model.compile(loss="binary_crossentropy", optimizer="adam", metrics=["accuracy"])
+model.fit(x_train, y_train, batch_size=64, epochs=3, validation_data=(x_test, y_test))
 
-model.save("mnist_cnn.h5")
-print("✅ Model saved as mnist_cnn.h5")
+model.save("sentiment_lstm.h5")
+print("✅ Model saved as sentiment_lstm.h5")
